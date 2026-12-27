@@ -29,8 +29,10 @@ class ConfigStoreTest {
         assertTrue(json.contains("\"reactionTimeMs\": 1000"));
         assertTrue(json.contains("\"warningMessage\""));
         assertTrue(json.contains("\"warningCancelledMessage\""));
-        assertTrue(json.contains("\"muteMessage\": \"因{interrupter}打断了{interrupted}讲话，语音聊天暂时变为滚木\""));
-        assertTrue(json.contains("\"recoveryMessage\": \"语音聊天已恢复\""));
+        assertTrue(json.contains("\"muteMessage\": \"&c因&e{interrupter}&c打断了&e{interrupted}&c讲话，语音聊天暂时变为滚木\""));
+        assertTrue(json.contains("\"recoveryMessage\": \"&a语音聊天已恢复\""));
+        assertTrue(json.contains("\"interrupterTitleMessage\": \"&c&l你打断了别人说话\""));
+        assertTrue(json.contains("\"interrupterSubtitleMessage\": \"&e请立即停止\""));
         assertFalse(json.contains("interruptionThresholdMs"));
         assertEquals(GateConfig.defaults(), store.current());
         assertEquals(ConfigStore.Status.UNCHANGED, store.reloadIfChanged().status());
@@ -150,13 +152,17 @@ class ConfigStoreTest {
                   "warningMessage": "{interrupter}>{interrupted} {reactionTime}s",
                   "warningCancelledMessage": "ok",
                   "muteMessage": "",
-                  "recoveryMessage": "back"
+                  "recoveryMessage": "back",
+                  "interrupterTitleMessage": "&c&lTITLE",
+                  "interrupterSubtitleMessage": "&eSUB"
                 }
                 """);
         assertEquals("{interrupter}>{interrupted} {reactionTime}s", custom.warningMessage());
         assertEquals("ok", custom.warningCancelledMessage());
         assertTrue(custom.muteMessage().isEmpty());
         assertEquals("back", custom.recoveryMessage());
+        assertEquals("&c&lTITLE", custom.interrupterTitleMessage());
+        assertEquals("&eSUB", custom.interrupterSubtitleMessage());
         assertEquals(GateConfig.DEFAULT_WARNING_MESSAGE, ConfigStore.parse("{}").warningMessage());
     }
 
@@ -168,12 +174,16 @@ class ConfigStoreTest {
                 "{\"muteMessage\":\"{threshold} {interrupted} {interrupter} {other}\"}",
                 "{\"warningCancelledMessage\":\"{threshold}\"}",
                 "{\"recoveryMessage\":\"{interrupter}\"}",
+                "{\"interrupterTitleMessage\":\"{interrupter}\"}",
+                "{\"interrupterSubtitleMessage\":\"{threshold}\"}",
                 "{\"reactionTimeMs\":-1}",
                 "{\"reactionTimeMs\":10001}",
                 "{\"reactionTimeMs\":500.5}",
                 "{\"warningMessage\":123}",
                 "{\"muteMessage\":false}",
                 "{\"recoveryMessage\":null}",
+                "{\"interrupterTitleMessage\":123}",
+                "{\"interrupterSubtitleMessage\":false}",
                 "{\"muteMessage\":\"" + "x".repeat(513) + "\"}"
         };
         for (String json : invalid) {

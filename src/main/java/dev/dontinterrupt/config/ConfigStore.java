@@ -161,7 +161,9 @@ public final class ConfigStore {
                 readString(object, "warningMessage", defaults.warningMessage()),
                 readString(object, "warningCancelledMessage", defaults.warningCancelledMessage()),
                 readString(object, "muteMessage", defaults.muteMessage()),
-                readString(object, "recoveryMessage", defaults.recoveryMessage())
+                readString(object, "recoveryMessage", defaults.recoveryMessage()),
+                readString(object, "interrupterTitleMessage", defaults.interrupterTitleMessage()),
+                readString(object, "interrupterSubtitleMessage", defaults.interrupterSubtitleMessage())
         );
     }
 
@@ -223,6 +225,8 @@ public final class ConfigStore {
         root.addProperty("warningCancelledMessage", config.warningCancelledMessage());
         root.addProperty("muteMessage", config.muteMessage());
         root.addProperty("recoveryMessage", config.recoveryMessage());
+        root.addProperty("interrupterTitleMessage", config.interrupterTitleMessage());
+        root.addProperty("interrupterSubtitleMessage", config.interrupterSubtitleMessage());
         return GSON.toJson(root) + System.lineSeparator();
     }
 }

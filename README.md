@@ -7,7 +7,7 @@
 ## 安装
 
 1. 服务端和所有需要语音的客户端照常安装 Simple Voice Chat 1.20.1 Forge，版本范围 **2.5.36 至 2.x**（不含 3.x）。默认开发运行版本为 2.6.20。
-2. 只把 `dontinterrupt-2.0.0.jar` 放进**服务端**的 `mods/`，不需要安装到客户端。它没有客户端入口、Mixin、注册表对象或自定义网络包；普通原版客户端和没装本附属的 Forge 客户端不会因缺少它被拒绝。
+2. 只把 `dontinterrupt-2.1.0.jar` 放进**服务端**的 `mods/`，不需要安装到客户端。它没有客户端入口、Mixin、注册表对象或自定义网络包；普通原版客户端和没装本附属的 Forge 客户端不会因缺少它被拒绝。
 3. 启动服务器。配置在服务端根目录的 `config/dontinterrupt.json`，首次启动会自动生成。
 
 模组内置 256×256 的 `logo.png` 作为 Forge Mods 列表图标，并关闭了 `logoBlur`，保留像素边缘。
@@ -24,6 +24,15 @@
 - **警告 → 静音**：到反应时间后，不能只凭截止前留下的旧语音包就惩罚。需要至少 `n + 1` 个不同成员在**截止时间之后仍有新语音包**到达，并仍处于活动窗口内，才进入静音。全员继续说话时，收到下一批语音包就会执行，等待接近配置的 1 秒；有人在截止前停下，则旧包过期后只取消警告。警告期间的新加入或换人不会重置计时。
 - **已静音**：只有此阶段才取消群组语音投递；成员的麦克风没有被禁用，普通近距离语音和其他群组不受影响。静音后不再更换惩罚文本里的打断关系。
 - **静音 → 正常**：所有活跃说话者归零，并持续安静 `silenceGraceMs` 后恢复。只要还有一人继续说话就一直保持静音。
+
+### 无视警告后的全屏 Title
+
+从警告真正转为静音的瞬间，所有**在截止后仍在继续说话、且不是最长发言者**的成员都会收到一次全屏提示；被认定为被打断者的最长发言者不会收到这条指责性提示。若只有一名打断者，就只有这一人收到。
+
+- Title：`你打断了别人说话`，默认红色加粗（`&c&l`）。
+- Subtitle：`请立即停止`，默认黄色（`&e`）。
+- 淡入 10 tick、停留 80 tick、淡出 20 tick，不随 Action Bar 周期刷新。
+- 仅在执行静音时弹一次；警告阶段、取消阶段和恢复阶段都不会弹。
 
 ### 提示里的两个人
 
@@ -58,10 +67,12 @@
   "reactionTimeMs": 1000,
   "silenceGraceMs": 1000,
   "statusRefreshMs": 1000,
-  "warningMessage": "因{interrupter}打断了{interrupted}讲话，请在{reactionTime}秒内停止，否则语音聊天将暂时变为滚木",
-  "warningCancelledMessage": "已恢复正常说话，语音聊天不会静音",
-  "muteMessage": "因{interrupter}打断了{interrupted}讲话，语音聊天暂时变为滚木",
-  "recoveryMessage": "语音聊天已恢复"
+  "warningMessage": "&e因&b{interrupter}&e打断了&b{interrupted}&e讲话，请在&c{reactionTime}&e秒内停止，否则语音聊天将暂时变为滚木",
+  "warningCancelledMessage": "&a已恢复正常说话，语音聊天不会静音",
+  "muteMessage": "&c因&e{interrupter}&c打断了&e{interrupted}&c讲话，语音聊天暂时变为滚木",
+  "recoveryMessage": "&a语音聊天已恢复",
+  "interrupterTitleMessage": "&c&l你打断了别人说话",
+  "interrupterSubtitleMessage": "&e请立即停止"
 }
 ```
 
@@ -77,6 +88,8 @@
 | `warningCancelledMessage` | 见上 | 在惩罚前恢复时的取消提示模板 |
 | `muteMessage` | 见上 | 真正静音后的惩罚模板 |
 | `recoveryMessage` | 见上 | 静音解除后的恢复模板 |
+| `interrupterTitleMessage` | `&c&l你打断了别人说话` | 无视警告后的全屏 Title |
+| `interrupterSubtitleMessage` | `&e请立即停止` | 无视警告后的全屏 Subtitle |
 
 模板最多 512 个字符：
 
@@ -84,19 +97,33 @@
 |---|---|
 | `warningMessage`、`muteMessage` | `{threshold}`、`{interrupter}`、`{interrupted}`、`{reactionTime}` |
 | `warningCancelledMessage`、`recoveryMessage` | 无 |
+| `interrupterTitleMessage`、`interrupterSubtitleMessage` | 无 |
 
 `{reactionTime}` 以秒显示，去掉多余小数零，例如 1000 显示为 `1`、1500 显示为 `1.5`。把某个模板设为空字符串 `""` 会关闭该类提示，但状态变化仍正常执行。模板中出现该字段不支持的 `{占位符}` 或错误类型会被视为无效配置，不会在运行时原样显示。
+
+### 颜色与样式代码
+
+所有 `*Message` 字段都可直接使用 `&` 代替 Minecraft 的 `§` 颜色符号，不必在 JSON 中输入特殊字符：
+
+- `&0`–`&9`、`&a`–`&f`：文字颜色。
+- `&k`–`&o`：混淆、粗体、删除线、下划线、斜体。
+- `&r`：重置样式。
+- 大小写均可；`&&` 表示一个字面量 `&`。
+
+默认配色为：警告主体黄色、双方名字青色、倒计时红色；取消与恢复绿色；静音惩罚红色、双方名字黄色；Title 红色加粗、Subtitle 黄色。颜色码先于占位符替换解析，所以玩家名中的 `&` 不会被误当作样式。
 
 热重载规则：
 
 - 服务器每秒检查文件，权限等级 2 及以上的管理员也可执行 `/dontinterrupt reload`，无需重启。
-- 修改模板会立即刷新当前阶段的提示，不改变阶段，也不重置计时。
+- 修改模板或颜色码会立即刷新当前阶段的 Action Bar；不会重发已弹出的 Title，也不会改变阶段或重置计时。
 - 提高 `n` 使警告中的人数不再超限，会取消警告；如果已静音且提高后的阈值已不低于人数，则解除静音。降低 `n` 使正常群组超限，会开始一轮新的完整警告。
 - 修改 `reactionTimeMs` 会按原来的警告开始时间重算截止点，不新送一轮时间；若新截止点已经过去，仍需到点后的新语音包确认。
 - 修改观察窗口会重新计算活跃人数；只改刷新间隔或提示模板不改变静音状态。
 - JSON 写错、数值越界或读到保存了一半的文件时，继续使用最后一份有效配置，文件再次变化后重试。运行中删除文件不会清空配置。首次启动文件无效时使用内置默认值，并且不覆盖原文件。
 
 **从 1.x 升级**：2.0.0 改用新流程，旧键 `interruptionThresholdMs`、`interruptionMessage`、`fallbackMessage` 不再读取；新键缺失时使用默认值，原文件不会自动改写。建议备份后删除旧配置文件让服务器重新生成，或按上面的新字段手工修改。
+
+**从 2.0.x 升级**：新增 `interrupterTitleMessage`、`interrupterSubtitleMessage`，缺失时使用带颜色的默认值。旧文件里已保存的无颜色 `*Message` 会原样保留；想使用 2.1.0 的默认配色，请备份后删除配置文件重新生成，或给现有模板补上 `&` 颜色码。
 
 ## 构建与验证
 
@@ -106,13 +133,13 @@
 gradlew.bat build
 ```
 
-Linux/macOS 使用 `./gradlew build`。最终文件是 `build/libs/dontinterrupt-2.0.0.jar`，已经过 ForgeGradle 的 `reobfJar`。
+Linux/macOS 使用 `./gradlew build`。最终文件是 `build/libs/dontinterrupt-2.1.0.jar`，已经过 ForgeGradle 的 `reobfJar`。
 
-自动化测试覆盖：阈值边界、只警告不立即静音、全员继续到点后才静音、截止前停下不误伤、截止后的新语音包才算证据、警告不重置计时、从截止后实际继续说话的人中选取提示对象、警告中换人、取消后重新超限、静音期间冻结提示、安静宽限期、配置热重载、占位符和空模板。SVC 适配层只取消同群组、来源为 `group` 的静态语音投递。
+自动化测试覆盖：阈值边界、只警告不立即静音、全员继续到点后才静音、截止前停下不误伤、截止后的新语音包才算证据、警告不重置计时、从截止后实际继续说话的人中选取提示对象、警告中换人、取消后重新超限、静音期间冻结提示、安静宽限期、配置热重载、占位符和空模板、`&` 颜色码、玩家名中的 `&` 不被解析，以及 Title 只发给仍在打断的非最长发言者。SVC 适配层只取消同群组、来源为 `group` 的静态语音投递。
 
 真人验证仍需要四位装有 SVC 的语音客户端：四人同时开口应先收到警告且仍能听见声音；其中一人及时停下则取消且不静音；所有人持续不理会警告约 1 秒后才静音；全员安静满宽限期后恢复。纯编译和单元测试不能代替实际听感与 Action Bar 画面检查。
 
-本次实际验证：34 个自动化测试全部通过；在 Forge 47.3.0 dedicated server 和 SVC 2.6.20 下确认 2.0.0 插件注册、语音服务启动并生成包含新状态配置与四个提示模板的文件；通过 RCON 执行了 `/dontinterrupt reload`，并确认只修改 `warningCancelledMessage` 也会被自动读取。尚未完成四位真人语音客户端的实际听感与 Action Bar 画面联调。
+本次实际验证：40 个自动化测试全部通过；在 Forge 47.3.0 dedicated server 和 SVC 2.6.20 下确认 2.1.0 插件注册、语音服务启动并生成包含 `&` 配色与 Title/Subtitle 模板的默认配置；通过 RCON 执行了 `/dontinterrupt reload`。尚未完成四位真人语音客户端的实际听感、Action Bar 配色和全屏 Title 画面联调。
 
 ## 许可证
 

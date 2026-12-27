@@ -27,6 +27,14 @@ public final class GateMessages {
         return render(config.recoveryMessage(), Map.of());
     }
 
+    public static String interrupterTitle(GateConfig config) {
+        return render(config.interrupterTitleMessage(), Map.of());
+    }
+
+    public static String interrupterSubtitle(GateConfig config) {
+        return render(config.interrupterSubtitleMessage(), Map.of());
+    }
+
     public static String reactionSeconds(int reactionTimeMs) {
         return BigDecimal.valueOf(reactionTimeMs)
                 .divide(BigDecimal.valueOf(1_000L))
@@ -48,7 +56,9 @@ public final class GateMessages {
         if (template.isEmpty()) {
             return "";
         }
-        Matcher matcher = PLACEHOLDER.matcher(template);
+        // Translate formatting before substituting player names so an
+        // ampersand inside a value can never become a formatting code.
+        Matcher matcher = PLACEHOLDER.matcher(formatCodes(template));
         StringBuffer rendered = new StringBuffer();
         while (matcher.find()) {
             String replacement = values.get(matcher.group(1));
@@ -59,5 +69,37 @@ public final class GateMessages {
         }
         matcher.appendTail(rendered);
         return rendered.toString();
+    }
+
+    /**
+     * Converts ampersand-before-code formatting (&a, &l, &r, ...) to the
+     * section-sign codes used by Minecraft. "&&" produces a literal ampersand.
+     */
+    static String formatCodes(String input) {
+        StringBuilder output = new StringBuilder(input.length());
+        for (int i = 0; i < input.length(); i++) {
+            char current = input.charAt(i);
+            if (current != '&' || i + 1 >= input.length()) {
+                output.append(current);
+                continue;
+            }
+            char next = input.charAt(i + 1);
+            if (next == '&') {
+                output.append('&');
+                i++;
+                continue;
+            }
+            char code = Character.toLowerCase(next);
+            if ((code >= '0' && code <= '9')
+                    || (code >= 'a' && code <= 'f')
+                    || (code >= 'k' && code <= 'o')
+                    || code == 'r') {
+                output.append('\u00a7').append(code);
+                i++;
+            } else {
+                output.append(current);
+            }
+        }
+        return output.toString();
     }
 }

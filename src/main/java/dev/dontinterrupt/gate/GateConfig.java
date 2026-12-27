@@ -18,7 +18,9 @@ public record GateConfig(
         String warningMessage,
         String warningCancelledMessage,
         String muteMessage,
-        String recoveryMessage
+        String recoveryMessage,
+        String interrupterTitleMessage,
+        String interrupterSubtitleMessage
 ) {
     public static final int MAX_SPEAKERS_MIN = 1;
     public static final int MAX_SPEAKERS_MAX = 64;
@@ -32,10 +34,13 @@ public record GateConfig(
     public static final int STATUS_REFRESH_MAX_MS = 5_000;
     public static final int MESSAGE_MAX_LENGTH = 512;
     public static final String DEFAULT_WARNING_MESSAGE =
-            "因{interrupter}打断了{interrupted}讲话，请在{reactionTime}秒内停止，否则语音聊天将暂时变为滚木";
-    public static final String DEFAULT_WARNING_CANCELLED_MESSAGE = "已恢复正常说话，语音聊天不会静音";
-    public static final String DEFAULT_MUTE_MESSAGE = "因{interrupter}打断了{interrupted}讲话，语音聊天暂时变为滚木";
-    public static final String DEFAULT_RECOVERY_MESSAGE = "语音聊天已恢复";
+            "&e因&b{interrupter}&e打断了&b{interrupted}&e讲话，请在&c{reactionTime}&e秒内停止，否则语音聊天将暂时变为滚木";
+    public static final String DEFAULT_WARNING_CANCELLED_MESSAGE = "&a已恢复正常说话，语音聊天不会静音";
+    public static final String DEFAULT_MUTE_MESSAGE =
+            "&c因&e{interrupter}&c打断了&e{interrupted}&c讲话，语音聊天暂时变为滚木";
+    public static final String DEFAULT_RECOVERY_MESSAGE = "&a语音聊天已恢复";
+    public static final String DEFAULT_INTERRUPTER_TITLE_MESSAGE = "&c&l你打断了别人说话";
+    public static final String DEFAULT_INTERRUPTER_SUBTITLE_MESSAGE = "&e请立即停止";
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]+)}");
     private static final Set<String> RELATION_PLACEHOLDERS =
@@ -62,19 +67,23 @@ public record GateConfig(
         validateTemplate("warningCancelledMessage", warningCancelledMessage, PLAIN_PLACEHOLDERS);
         validateTemplate("muteMessage", muteMessage, RELATION_PLACEHOLDERS);
         validateTemplate("recoveryMessage", recoveryMessage, PLAIN_PLACEHOLDERS);
+        validateTemplate("interrupterTitleMessage", interrupterTitleMessage, PLAIN_PLACEHOLDERS);
+        validateTemplate("interrupterSubtitleMessage", interrupterSubtitleMessage, PLAIN_PLACEHOLDERS);
     }
 
     public GateConfig(boolean enabled, int maxSpeakers, int speakerWindowMs, int reactionTimeMs,
                       int silenceGraceMs, int statusRefreshMs) {
         this(enabled, maxSpeakers, speakerWindowMs, reactionTimeMs, silenceGraceMs, statusRefreshMs,
                 DEFAULT_WARNING_MESSAGE, DEFAULT_WARNING_CANCELLED_MESSAGE, DEFAULT_MUTE_MESSAGE,
-                DEFAULT_RECOVERY_MESSAGE);
+                DEFAULT_RECOVERY_MESSAGE, DEFAULT_INTERRUPTER_TITLE_MESSAGE,
+                DEFAULT_INTERRUPTER_SUBTITLE_MESSAGE);
     }
 
     public static GateConfig defaults(int maxSpeakers) {
         return new GateConfig(true, maxSpeakers, 500, 1_000, 1_000, 1_000,
                 DEFAULT_WARNING_MESSAGE, DEFAULT_WARNING_CANCELLED_MESSAGE, DEFAULT_MUTE_MESSAGE,
-                DEFAULT_RECOVERY_MESSAGE);
+                DEFAULT_RECOVERY_MESSAGE, DEFAULT_INTERRUPTER_TITLE_MESSAGE,
+                DEFAULT_INTERRUPTER_SUBTITLE_MESSAGE);
     }
 
     public static GateConfig defaults() {

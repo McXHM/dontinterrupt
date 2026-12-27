@@ -11,8 +11,12 @@ import dev.dontinterrupt.gate.GateMessages;
 import dev.dontinterrupt.gate.GateNotice;
 import dev.dontinterrupt.gate.GatePhase;
 import dev.dontinterrupt.gate.Interruption;
+import dev.dontinterrupt.gate.InterrupterTargets;
 import dev.dontinterrupt.gate.SpeechGateEngine;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -158,6 +162,7 @@ public final class DontInterruptRuntime {
                 }
                 case MUTED -> {
                     sendCurrentNotice(server, event.groupId());
+                    sendInterrupterTitle(server, event.groupId());
                 }
                 case WARNING_CANCELLED -> {
                     if (engine.currentPhase(event.groupId()).orElse(GatePhase.NORMAL) == GatePhase.NORMAL) {
@@ -222,6 +227,37 @@ public final class DontInterruptRuntime {
 
     private void sendWarningCancelled(MinecraftServer server, UUID groupId) {
         sendPlainNotice(server, groupId, GateMessages.warningCancelled(configStore.current()));
+    }
+
+    /**
+     * Title is a one-shot punishment-stage alert, never refreshed with the
+     * action bar. All continuing non-longest speakers are reminded; the
+     * longest speaker is the interrupted party.
+     */
+    private void sendInterrupterTitle(MinecraftServer server, UUID groupId) {
+        Optional<GateNotice> current = engine.currentNotice(groupId);
+        if (current.isEmpty() || current.get().phase() != GatePhase.MUTED) {
+            return;
+        }
+        GateConfig config = configStore.current();
+        String title = GateMessages.interrupterTitle(config);
+        String subtitle = GateMessages.interrupterSubtitle(config);
+        if (title.isEmpty() && subtitle.isEmpty()) {
+            return;
+        }
+        for (UUID playerId : InterrupterTargets.forTitle(current.get())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+            if (player == null) {
+                continue;
+            }
+            if (!title.isEmpty()) {
+                player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(title)));
+            }
+            if (!subtitle.isEmpty()) {
+                player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(subtitle)));
+            }
+            player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 80, 20));
+        }
     }
 
     private void sendRecovered(MinecraftServer server, UUID groupId) {
