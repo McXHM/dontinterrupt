@@ -167,6 +167,27 @@ class ConfigStoreTest {
     }
 
     @Test
+    void untouchedVersionTwoDefaultsPickUpTheNewColoredDefaultsButCustomTextIsPreserved() {
+        GateConfig legacyDefaults = ConfigStore.parse("""
+                {
+                  "warningMessage": "因{interrupter}打断了{interrupted}讲话，请在{reactionTime}秒内停止，否则语音聊天将暂时变为滚木",
+                  "warningCancelledMessage": "已恢复正常说话，语音聊天不会静音",
+                  "muteMessage": "因{interrupter}打断了{interrupted}讲话，语音聊天暂时变为滚木",
+                  "recoveryMessage": "语音聊天已恢复",
+                  "interrupterTitleMessage": "&c&l你打断了别人说话",
+                  "interrupterSubtitleMessage": "&e请立即停止"
+                }
+                """);
+        assertEquals(GateConfig.DEFAULT_WARNING_MESSAGE, legacyDefaults.warningMessage());
+        assertEquals(GateConfig.DEFAULT_WARNING_CANCELLED_MESSAGE, legacyDefaults.warningCancelledMessage());
+        assertEquals(GateConfig.DEFAULT_MUTE_MESSAGE, legacyDefaults.muteMessage());
+        assertEquals(GateConfig.DEFAULT_RECOVERY_MESSAGE, legacyDefaults.recoveryMessage());
+
+        GateConfig custom = ConfigStore.parse("{\"muteMessage\":\"请安静\"}");
+        assertEquals("请安静", custom.muteMessage());
+    }
+
+    @Test
     void retiredNamesAndUnsupportedPlaceholdersOrWrongTypesAreRejected() {
         String[] invalid = {
                 "{\"warningMessage\":\"{speakers} {threshold}\"}",

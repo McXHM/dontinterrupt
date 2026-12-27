@@ -7,7 +7,7 @@
 ## 安装
 
 1. 服务端和所有需要语音的客户端照常安装 Simple Voice Chat 1.20.1 Forge，版本范围 **2.5.36 至 2.x**（不含 3.x）。默认开发运行版本为 2.6.20。
-2. 只把 `dontinterrupt-2.1.0.jar` 放进**服务端**的 `mods/`，不需要安装到客户端。它没有客户端入口、Mixin、注册表对象或自定义网络包；普通原版客户端和没装本附属的 Forge 客户端不会因缺少它被拒绝。
+2. 只把 `dontinterrupt-2.1.1.jar` 放进**服务端**的 `mods/`，不需要安装到客户端。它没有客户端入口、Mixin、注册表对象或自定义网络包；普通原版客户端和没装本附属的 Forge 客户端不会因缺少它被拒绝。
 3. 启动服务器。配置在服务端根目录的 `config/dontinterrupt.json`，首次启动会自动生成。
 
 模组内置 256×256 的 `logo.png` 作为 Forge Mods 列表图标，并关闭了 `logoBlur`，保留像素边缘。
@@ -123,7 +123,7 @@
 
 **从 1.x 升级**：2.0.0 改用新流程，旧键 `interruptionThresholdMs`、`interruptionMessage`、`fallbackMessage` 不再读取；新键缺失时使用默认值，原文件不会自动改写。建议备份后删除旧配置文件让服务器重新生成，或按上面的新字段手工修改。
 
-**从 2.0.x 升级**：新增 `interrupterTitleMessage`、`interrupterSubtitleMessage`，缺失时使用带颜色的默认值。旧文件里已保存的无颜色 `*Message` 会原样保留；想使用 2.1.0 的默认配色，请备份后删除配置文件重新生成，或给现有模板补上 `&` 颜色码。
+**从 2.0.x 升级**：新增 `interrupterTitleMessage`、`interrupterSubtitleMessage`，缺失时使用带颜色的默认值。旧文件里仍与 2.0 内置默认完全相同的四条 Action Bar 文案会自动采用新配色；自定义文案原样保留，想改色请自行添加 `&` 颜色码。
 
 ## 构建与验证
 
@@ -133,13 +133,13 @@
 gradlew.bat build
 ```
 
-Linux/macOS 使用 `./gradlew build`。最终文件是 `build/libs/dontinterrupt-2.1.0.jar`，已经过 ForgeGradle 的 `reobfJar`。
+Linux/macOS 使用 `./gradlew build`。最终文件是 `build/libs/dontinterrupt-2.1.1.jar`，已经过 ForgeGradle 的 `reobfJar`。
 
 自动化测试覆盖：阈值边界、只警告不立即静音、全员继续到点后才静音、截止前停下不误伤、截止后的新语音包才算证据、警告不重置计时、从截止后实际继续说话的人中选取提示对象、警告中换人、取消后重新超限、静音期间冻结提示、安静宽限期、配置热重载、占位符和空模板、`&` 颜色码、玩家名中的 `&` 不被解析，以及 Title 只发给仍在打断的非最长发言者。SVC 适配层只取消同群组、来源为 `group` 的静态语音投递。
 
 真人验证仍需要四位装有 SVC 的语音客户端：四人同时开口应先收到警告且仍能听见声音；其中一人及时停下则取消且不静音；所有人持续不理会警告约 1 秒后才静音；全员安静满宽限期后恢复。纯编译和单元测试不能代替实际听感与 Action Bar 画面检查。
 
-本次实际验证：40 个自动化测试全部通过；在 Forge 47.3.0 dedicated server 和 SVC 2.6.20 下确认 2.1.0 插件注册、语音服务启动并生成包含 `&` 配色与 Title/Subtitle 模板的默认配置；通过 RCON 执行了 `/dontinterrupt reload`。尚未完成四位真人语音客户端的实际听感、Action Bar 配色和全屏 Title 画面联调。
+本次实际验证：41 个自动化测试全部通过；在 Forge 47.3.0 dedicated server 和 SVC 2.6.20 下确认 2.1.x 插件注册、语音服务启动并生成包含 `&` 配色与 Title/Subtitle 模板的默认配置；通过 RCON 执行了 `/dontinterrupt reload`。尚未完成四位真人语音客户端的实际听感、Action Bar 配色和全屏 Title 画面联调。
 
 ## 许可证
 

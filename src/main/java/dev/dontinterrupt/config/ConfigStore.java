@@ -38,6 +38,11 @@ public final class ConfigStore {
             .setPrettyPrinting()
             .disableHtmlEscaping()
             .create();
+    private static final String LEGACY_WARNING_MESSAGE =
+            "因{interrupter}打断了{interrupted}讲话，请在{reactionTime}秒内停止，否则语音聊天将暂时变为滚木";
+    private static final String LEGACY_WARNING_CANCELLED_MESSAGE = "已恢复正常说话，语音聊天不会静音";
+    private static final String LEGACY_MUTE_MESSAGE = "因{interrupter}打断了{interrupted}讲话，语音聊天暂时变为滚木";
+    private static final String LEGACY_RECOVERY_MESSAGE = "语音聊天已恢复";
 
     private final Path path;
     private final GateConfig defaults;
@@ -158,10 +163,14 @@ public final class ConfigStore {
                 readInteger(object, "reactionTimeMs", defaults.reactionTimeMs()),
                 readInteger(object, "silenceGraceMs", defaults.silenceGraceMs()),
                 readInteger(object, "statusRefreshMs", defaults.statusRefreshMs()),
-                readString(object, "warningMessage", defaults.warningMessage()),
-                readString(object, "warningCancelledMessage", defaults.warningCancelledMessage()),
-                readString(object, "muteMessage", defaults.muteMessage()),
-                readString(object, "recoveryMessage", defaults.recoveryMessage()),
+                readMigratedMessage(object, "warningMessage", defaults.warningMessage(),
+                        LEGACY_WARNING_MESSAGE),
+                readMigratedMessage(object, "warningCancelledMessage", defaults.warningCancelledMessage(),
+                        LEGACY_WARNING_CANCELLED_MESSAGE),
+                readMigratedMessage(object, "muteMessage", defaults.muteMessage(),
+                        LEGACY_MUTE_MESSAGE),
+                readMigratedMessage(object, "recoveryMessage", defaults.recoveryMessage(),
+                        LEGACY_RECOVERY_MESSAGE),
                 readString(object, "interrupterTitleMessage", defaults.interrupterTitleMessage()),
                 readString(object, "interrupterSubtitleMessage", defaults.interrupterSubtitleMessage())
         );
@@ -211,6 +220,16 @@ public final class ConfigStore {
             throw new IllegalArgumentException(name + " 必须是字符串");
         }
         return element.getAsString();
+    }
+
+    /**
+     * Version 2.0 defaults had no colors. Upgrade only the untouched built-in
+     * defaults in memory; custom text is always preserved verbatim.
+     */
+    private static String readMigratedMessage(JsonObject object, String name, String fallback,
+                                              String legacyDefault) {
+        String value = readString(object, name, fallback);
+        return value.equals(legacyDefault) ? fallback : value;
     }
 
     private static String defaultJson(GateConfig config) {
